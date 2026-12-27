@@ -1,0 +1,78 @@
+apiVersion: specpm.dev/v0.1
+kind: BoundarySpec
+metadata:
+  id: screener.motion.delivery
+  title: Local film delivery
+  version: 0.1.0
+  status: draft
+  authors:
+    - name: Screener contributors
+intent:
+  summary: Let a reviewer verify a finished export and retrace an individual shot to its sources.
+scope:
+  boundedContext: screener.motion.delivery
+  includes:
+    - One local video and review report for a fixed-rate target.
+  excludes:
+    - Publishing, uploading, music generation, a specific editor or a general MCP write API.
+provides:
+  capabilities:
+    - id: screener.motion.deliver
+      role: primary
+      summary: Verify and deliver a local movie with a source report.
+requires:
+  capabilities:
+    - id: screener.motion.compose
+      optional: false
+      summary: Resolve every delivered frame against the selected composition.
+interfaces:
+  inbound:
+    - id: export_request
+      kind: config
+      summary: Accept a composition, target geometry, frame count, rational rate, format, output location
+        and review criteria.
+  outbound:
+    - id: deliverables
+      kind: file
+      summary: Provide a finalized movie and report or a failed attempt with diagnostics and any remaining
+        artifact locations.
+effects:
+  sideEffects:
+    - id: export_files
+      kind: filesystem_write
+      summary: Write local temporary and final media, source references and a delivery report.
+constraints:
+  - id: delivery_lineage
+    level: MUST
+    statement: Associate the output with the composition version, source take identities, build and fixture
+      when applicable, transforms, export settings and validation results. Preserve links to reported gaps
+      and failed checks.
+  - id: delivery_verify
+    level: MUST
+    statement: Before declaring success check decodability, dimensions, presentation times, frame count
+      and duration against the requested profile. Report content-review status separately. An encoded rate
+      cannot establish the rate of native capture.
+  - id: delivery_publish
+    level: MUST
+    statement: On cancellation, finalization failure or an invalid output, withhold success, leave prior
+      successful exports intact and report cleanup or residual files. Release a new movie and its report
+      together for local review.
+evidence:
+  - id: pilot_design
+    kind: documentation
+    path: README.md
+    supports:
+      - intent.summary
+      - provides.capabilities.screener.motion.deliver
+      - constraints.delivery_lineage
+      - constraints.delivery_verify
+      - constraints.delivery_publish
+provenance:
+  sourceConfidence:
+    intent: medium
+    boundary: medium
+    behavior: unknown
+  notes:
+    - Design proposal for the ASP pilot. Evidence identifies review criteria only. No implementation or
+      acceptance claim.
+implementationBindings: []

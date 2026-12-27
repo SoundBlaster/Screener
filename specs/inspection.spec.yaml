@@ -1,0 +1,120 @@
+apiVersion: specpm.dev/v0.1
+kind: BoundarySpec
+metadata:
+  id: screener.inspection
+  title: Inspect a trace over stdio MCP
+  version: 0.1.0
+  status: draft
+  authors:
+    - name: Screener contributors
+intent:
+  summary: Let a reviewer locate a session, page through events and retrieve original frame bytes.
+scope:
+  boundedContext: screener.inspection
+  includes:
+    - Read tools and catalog discovery, including traces still being written.
+  excludes:
+    - Starting captures through the read tools, video reconstruction and automatic state attribution.
+provides:
+  capabilities:
+    - id: screener.trace.inspect
+      role: primary
+      summary: Browse local traces over MCP without initiating capture.
+requires:
+  capabilities:
+    - id: screener.trace.store
+      optional: false
+      summary: Read compatible session manifests and complete events.
+interfaces:
+  inbound:
+    - id: server_cli
+      kind: cli
+      summary: screener-mcp accepts repeated --traces-dir PATH. With none, use Screener/Traces and ScreenerFixture/Traces
+        under user caches.
+    - id: tools
+      kind: library
+      summary: screener.sessions lists manifests. screener.timeline takes sessionID and optional offset
+        and limit. screener.frame needs sessionID and recordID. screener.contact_sheet takes sessionID and
+        optional offset, maxCells and columns.
+  outbound:
+    - id: responses
+      kind: event
+      summary: Return structured session or page data. Frame and sheet responses include image content.
+        Invalid IDs and catalog failures return a tool error.
+effects:
+  sideEffects:
+    - id: trace_read
+      kind: filesystem_read
+      summary: Enumerate configured roots and read local bundles and images.
+    - id: stdio
+      kind: event_emit
+      summary: Return metadata and requested visual content to the MCP client.
+constraints:
+  - id: inspect_roots
+    level: MUST
+    statement: Skip unavailable or symlink roots, symlink descendants and unreadable manifests during discovery.
+      List by descending start date with one entry per session UUID. Empty discovery returns an empty list.
+  - id: inspect_paging
+    level: MUST
+    statement: Timeline offsets count records and clamp to the available range. Default limit 500, clamped
+      to 1–2000. Sheet offsets count image records with blobs. Default 24 cells, clamped to 1–24, with 1–6
+      columns bounded by available cells for nonempty pages. Follow nextOffset while present.
+  - id: inspect_frame
+    level: MUST
+    statement: Resolve session and record UUIDs to a keyframe or thumbnail blob. Reject invalid bundle-relative
+      references, missing or escaping files, oversized data (default maximum 32 MiB) and unsupported extensions.
+      The frame tool selects MIME by PNG or JPEG extension. Sheet generation additionally decodes thumbnails.
+  - id: inspect_identity
+    level: MUST
+    statement: Preserve chronological cell order, one-based frame index, UUID and sequence in the page.
+      A client must avoid conflicting bundles sharing a UUID across roots. Discovery selects the newest
+      manifest per UUID while lookup takes the first matching path.
+evidence:
+  - id: entry
+    kind: source
+    path: Sources/screener-mcp/main.swift
+    supports:
+      - interfaces.inbound.server_cli
+  - id: api
+    kind: source
+    path: Sources/ScreenerMCP/ScreenerMCPServer.swift
+    supports:
+      - interfaces.inbound.tools
+      - interfaces.outbound.responses
+      - constraints.inspect_paging
+  - id: catalog
+    kind: source
+    path: Sources/ScreenerMCP/TraceCatalog.swift
+    supports:
+      - constraints.inspect_roots
+      - constraints.inspect_paging
+      - constraints.inspect_frame
+      - constraints.inspect_identity
+  - id: catalog_cases
+    kind: test
+    path: Tests/ScreenerMCPTests/TraceCatalogTests.swift
+    supports:
+      - constraints.inspect_roots
+      - constraints.inspect_frame
+      - constraints.inspect_paging
+  - id: read_tools_test
+    kind: test
+    path: Tests/ScreenerMCPTests/MCPServerTests.swift
+    supports:
+      - interfaces.inbound.tools
+provenance:
+  sourceConfidence:
+    intent: medium
+    boundary: medium
+    behavior: low
+  notes:
+    - Observed at the pinned Screener baseline. Host duties are draft integration requirements.
+implementationBindings:
+  - id: command
+    path: Sources/screener-mcp/main.swift
+  - id: tool_server
+    path: Sources/ScreenerMCP/ScreenerMCPServer.swift
+  - id: trace_catalog
+    path: Sources/ScreenerMCP/TraceCatalog.swift
+  - id: sheet_renderer
+    path: Sources/ScreenerMCP/ContactSheetRenderer.swift

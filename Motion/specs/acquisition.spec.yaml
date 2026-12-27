@@ -1,0 +1,88 @@
+apiVersion: specpm.dev/v0.1
+kind: BoundarySpec
+metadata:
+  id: screener.motion.acquisition
+  title: Bounded source acquisition
+  version: 0.1.0
+  status: draft
+  authors:
+    - name: Screener contributors
+intent:
+  summary: Provide a finalized native take or a reproducible component source with explicit timing and provenance.
+scope:
+  boundedContext: screener.motion.acquisition
+  includes:
+    - App-only or selected-window footage and deterministic component rendering.
+  excludes:
+    - Microphone, whole-desktop fallback, unattended consent and inference of hidden frames from sparse
+      checkpoints.
+provides:
+  capabilities:
+    - id: screener.motion.acquire
+      role: primary
+      summary: Acquire footage or component samples with declared source identity and timing.
+requires:
+  capabilities:
+    - id: screener.motion.scenario
+      optional: true
+      summary: Require a scoped run for live application footage. Pure component rendering can omit it.
+interfaces:
+  inbound:
+    - id: source
+      kind: config
+      summary: Accept a run and selected surface or a versioned component and state inputs. Specify dimensions,
+        timing policy, storage and queue limits, destination and cancellation.
+  outbound:
+    - id: take
+      kind: file
+      summary: Return a closed asset or component source description with attempt identity, dimensions,
+        color interpretation, source timing and gaps. Return explicit failure for an unusable take.
+effects:
+  sideEffects:
+    - id: pixels
+      kind: environment_read
+      summary: Read only the authorized surface for the live profile.
+    - id: retain
+      kind: filesystem_write
+      summary: Store original local media and acquisition diagnostics independently of any trace.
+constraints:
+  - id: acquisition_source
+    level: MUST
+    statement: Declare native or component origin. For live capture verify scope and authorization before
+      collecting, monitor source identity and stop on loss. Fail on denial or unsupported surface. Preserve
+      the declared color space, format, orientation and any conversion.
+  - id: acquisition_time
+    level: MUST
+    statement: Identify the source clock and units. Retain actual presentation timestamps for media and
+      explicit sample times for components. Report discontinuities and missing timing. A trace timestamp
+      cannot stand in for a missing media timestamp.
+  - id: acquisition_budget
+    level: MUST
+    statement: Bound queued media and storage. For asynchronous handoff retain or copy inputs until consumption.
+      Record measurable pressure and drops separately from timing gaps. If counts are unavailable report
+      unknown. Fail when a required budget or measurement cannot be honored.
+  - id: acquisition_close
+    level: MUST
+    statement: On stop, cancellation or error cease intake, settle pending writes, finalize or mark incomplete
+      and release resources. Repeated stop must preserve the terminal result. Only finalized successful
+      takes are eligible for export.
+evidence:
+  - id: pilot_design
+    kind: documentation
+    path: README.md
+    supports:
+      - intent.summary
+      - provides.capabilities.screener.motion.acquire
+      - constraints.acquisition_source
+      - constraints.acquisition_time
+      - constraints.acquisition_budget
+      - constraints.acquisition_close
+provenance:
+  sourceConfidence:
+    intent: medium
+    boundary: medium
+    behavior: unknown
+  notes:
+    - Design proposal for the ASP pilot. Evidence identifies review criteria only. No implementation or
+      acceptance claim.
+implementationBindings: []

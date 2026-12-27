@@ -1,0 +1,133 @@
+apiVersion: specpm.dev/v0.1
+kind: BoundarySpec
+metadata:
+  id: screener.compositor
+  title: Consent and compositor capture
+  version: 0.1.0
+  status: draft
+  authors:
+    - name: Screener contributors
+intent:
+  summary: Choose between sampling the current iOS app and requesting a still of a particular macOS window.
+scope:
+  boundedContext: screener.compositor
+  includes:
+    - Physical iOS with the framework, and the optional macOS window source.
+  excludes:
+    - iOS Simulator and Catalyst device sessions, desktop fallback, audio, continuous movie output and universal
+      pixel fidelity.
+provides:
+  capabilities:
+    - id: screener.compositor.window
+      role: primary
+      summary: Acquire one macOS window still by window and process identity.
+    - id: screener.compositor.current_app
+      role: supporting
+      summary: Sample the approved current iOS app into a trace.
+requires:
+  capabilities:
+    - id: screener.session.record
+      optional: true
+      summary: Required for the iOS trace session and macOS record(to:). macOS capture() can return an image
+        alone.
+interfaces:
+  inbound:
+    - id: phone_session
+      kind: library
+      summary: Retain ScreenCaptureKitSession(screener:) on MainActor. Start once with an active recorder.
+        Await stop() and check failure, including after automatic termination.
+    - id: window_source
+      kind: library
+      summary: ScreenCaptureKitWindowSource(windowID:processID:) defaults to this process. capture() returns
+        an image. record(to:reason:metadata:) also awaits persistence.
+  outbound:
+    - id: system_capture
+      kind: library
+      summary: iOS uses the current-app picker and screen-only SCStream. macOS requests an SDR screenshot
+        of the selected on-screen window without cursor or shadow.
+effects:
+  sideEffects:
+    - id: permission
+      kind: state_mutation
+      summary: iOS presents system selection, temporarily configures the shared picker and holds one owner.
+        macOS only preflights existing consent.
+    - id: screen_pixels
+      kind: environment_read
+      summary: Read the chosen surface, including visible personal information.
+    - id: samples
+      kind: filesystem_write
+      summary: Recorder paths persist selected images and metadata locally.
+constraints:
+  - id: compositor_device
+    level: MUST
+    statement: Require a physical iOS 27+ application with ScreenCaptureKit. Reject reused sessions, busy
+      or unavailable pickers. Attempt the requested marker before presentation. A picker denial fails startup.
+      The 180-second stop deadline includes permission waiting.
+  - id: compositor_sample
+    level: MUST
+    statement: Only complete valid screen samples with an image enter a latest-pending slot. A pending sample
+      can be replaced. Publish with a one-second sleep between attempts and a final drain. Convert oriented
+      pixels via Core Image to RGBA8 sRGB and keep source PTS separate.
+  - id: compositor_stop
+    level: MUST
+    statement: Cancellation of startup must trigger shutdown. Await stream shutdown and the publisher, close
+      the slot, try the last sample, release picker ownership and finish. Repeated stop waits for the same
+      shutdown. Inspect failure independently of state. The host must stop the trace last.
+  - id: compositor_window
+    level: MUST
+    statement: Check existing permission and refresh on-screen window ID and owner PID each time. Reject
+      absence, invalid geometry, cancellation at explicit checks or mismatched image dimensions. Require
+      positive, finite content size times pointPixelScale within 0.001 pixels of integral dimensions. Never
+      substitute the desktop.
+  - id: compositor_identity
+    level: MUST
+    statement: When recording a macOS window, backend, window ID and process ID must override caller metadata.
+      Selection identifies a window at lookup time. It gives no atomic guarantee about future UI state.
+evidence:
+  - id: device_source
+    kind: source
+    path: Sources/ScreenerKit/Capture/ScreenCaptureKitSession.swift
+    supports:
+      - constraints.compositor_device
+      - constraints.compositor_sample
+      - constraints.compositor_stop
+  - id: pending_slot
+    kind: source
+    path: Sources/ScreenerKit/Capture/LatestFrameSlot.swift
+    supports:
+      - constraints.compositor_sample
+      - constraints.compositor_stop
+  - id: desktop_source
+    kind: source
+    path: Sources/ScreenerScreenCaptureKit/ScreenCaptureKitWindowSource.swift
+    supports:
+      - constraints.compositor_window
+      - constraints.compositor_identity
+  - id: air_session
+    kind: documentation
+    path: docs/validation/screen-capture-session-2026-10-09/README.md
+    supports:
+      - constraints.compositor_sample
+  - id: air_comparison
+    kind: documentation
+    path: docs/validation/air-2026-10-09/README.md
+    supports:
+      - scope.excludes
+  - id: device_expectations
+    kind: test
+    path: Tests/ScreenerKitTests/UIKitCaptureTests.swift
+    supports:
+      - constraints.compositor_device
+      - constraints.compositor_stop
+provenance:
+  sourceConfidence:
+    intent: medium
+    boundary: medium
+    behavior: low
+  notes:
+    - Observed at the pinned Screener baseline. Host duties are draft integration requirements.
+implementationBindings:
+  - id: device
+    path: Sources/ScreenerKit/Capture/ScreenCaptureKitSession.swift
+  - id: desktop
+    path: Sources/ScreenerScreenCaptureKit/ScreenCaptureKitWindowSource.swift

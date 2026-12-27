@@ -1,0 +1,78 @@
+apiVersion: specpm.dev/v0.1
+kind: BoundarySpec
+metadata:
+  id: screener.motion.composition
+  title: Editorial time and geometry
+  version: 0.1.0
+  status: draft
+  authors:
+    - name: Screener contributors
+intent:
+  summary: Let a producer frame a real interaction while preserving which pixels came from each source.
+scope:
+  boundedContext: screener.motion.composition
+  includes:
+    - Fixed-rate output and explicitly timed placements, crops, cuts and holds.
+  excludes:
+    - Frame-perfect replay of native OS scheduling and automatic substitution of a mock for a missing native
+      shot.
+provides:
+  capabilities:
+    - id: screener.motion.compose
+      role: primary
+      summary: Resolve editorial frames against recorded or rendered sources.
+requires:
+  capabilities:
+    - id: screener.motion.acquire
+      optional: false
+      summary: Use finalized takes or fully identified component inputs.
+interfaces:
+  inbound:
+    - id: edit
+      kind: config
+      summary: Supply a positive rational frame rate, frame count, output pixels, source references, placements
+        and ordered edits. Provide explicit clock anchors for event alignment.
+  outbound:
+    - id: plan
+      kind: schema
+      summary: Resolve output frame indices to source identity, source sample time, coordinate transform
+        and any added editorial layers.
+effects:
+  sideEffects:
+    - id: lookup
+      kind: filesystem_read
+      summary: Read declared assets and timing information for the composition.
+constraints:
+  - id: composition_clock
+    level: MUST
+    statement: At rate p/q frames per second, index i in [0,N) starts at i*q/p seconds. Resolve the same
+      inputs and index to the same edit decisions. Reject out-of-range indices. Record the source time mapping,
+      including cuts, holds or retiming. Reject required cue alignment when no clock correspondence exists.
+  - id: composition_geometry
+    level: MUST
+    statement: Resolve semantic targets for the matching build, state and occurrence. Map points to source
+      pixels using scale and orientation, then apply crop and output transform. Reject missing required
+      targets, invalid extents and unapproved substitutions.
+  - id: composition_evidence
+    level: MUST
+    statement: Expose added graphics and repeated or synthesized frames in the edit description. Keep source
+      observations unchanged. Never present editorial content as a measured app state.
+evidence:
+  - id: pilot_design
+    kind: documentation
+    path: README.md
+    supports:
+      - intent.summary
+      - provides.capabilities.screener.motion.compose
+      - constraints.composition_clock
+      - constraints.composition_geometry
+      - constraints.composition_evidence
+provenance:
+  sourceConfidence:
+    intent: medium
+    boundary: medium
+    behavior: unknown
+  notes:
+    - Design proposal for the ASP pilot. Evidence identifies review criteria only. No implementation or
+      acceptance claim.
+implementationBindings: []

@@ -1,0 +1,105 @@
+apiVersion: specpm.dev/v0.1
+kind: BoundarySpec
+metadata:
+  id: screener.session
+  title: Embedded recorder lifecycle
+  version: 0.1.0
+  status: draft
+  authors:
+    - name: Screener contributors
+intent:
+  summary: Preserve recorder admission order while slower frame encoding suspends the caller.
+scope:
+  boundedContext: screener.session
+  includes:
+    - One Screener actor and its caller-owned session from start through final close.
+  excludes:
+    - Automatic scene navigation, regular sampling or retention management.
+provides:
+  capabilities:
+    - id: screener.session.record
+      role: primary
+      summary: Serialize named markers and PNG keyframes in a trace.
+requires:
+  capabilities:
+    - id: screener.trace.store
+      optional: false
+      summary: Store the manifest, published blobs and ordered events.
+    - id: screener.capture.still
+      optional: true
+      summary: Supply pixels when recording an image. Markers alone require no renderer.
+interfaces:
+  inbound:
+    - id: recorder
+      kind: library
+      summary: Screener.startSession(name:appBundleID:tracesDirectory:platform:) returns a new UUID.vtrace
+        URL. mark and recordFrame are async throwing operations. stopSession closes it.
+    - id: capture_once
+      kind: library
+      summary: ScreenerCaptureSession.capture(from:reason:) synchronously renders on MainActor and then
+        awaits the recorder. Rendering can fail before the session check.
+  outbound:
+    - id: trace_sink
+      kind: file
+      summary: Write a sessionStarted record, zero or more events and a sessionEnded record on successful
+        stop.
+effects:
+  sideEffects:
+    - id: local_trace
+      kind: filesystem_write
+      summary: Store plain PNGs, reasons and supplied application metadata locally.
+    - id: recorder_state
+      kind: state_mutation
+      summary: Reserve order, change active session and release the writer.
+constraints:
+  - id: session_state
+    level: MUST
+    statement: Reject a second active start, writes without an active session and operations during a conflicting
+      transition. A failed initial event closes the writer and clears the active session. Start can leave
+      partial files.
+  - id: session_order
+    level: MUST
+    statement: The recorder must serialize accepted events in enqueue order across awaits. Frame data must
+      precede its keyframe record. A failed operation throws to its caller and must not poison subsequent
+      queued work.
+  - id: session_time
+    level: MUST
+    statement: Use recorder entry time and monotonic nanoseconds for markers and frames. Store actual PNG
+      pixelWidth, pixelHeight, scale and encoding over conflicting caller metadata. The CapturedFrame overload
+      sets capture.presentationSeconds from the frame or removes it when absent. Never sort by this field.
+  - id: session_close
+    level: MUST
+    statement: On stop, reject further writes, await prior operations, attempt the end record and close
+      the writer even on append error. A second stop without a new session fails. A normal end record alone
+      cannot certify earlier capture success.
+evidence:
+  - id: actor
+    kind: source
+    path: Sources/ScreenerKit/Screener.swift
+    supports:
+      - constraints.session_state
+      - constraints.session_order
+      - constraints.session_time
+      - constraints.session_close
+  - id: single_frame
+    kind: source
+    path: Sources/ScreenerKit/Capture/ScreenerCaptureSession.swift
+    supports:
+      - interfaces.inbound.capture_once
+  - id: queue_cases
+    kind: test
+    path: Tests/ScreenerKitTests/ScreenerTests.swift
+    supports:
+      - constraints.session_order
+provenance:
+  sourceConfidence:
+    intent: medium
+    boundary: medium
+    behavior: low
+  notes:
+    - Observed at the pinned Screener baseline. Host duties are draft integration requirements.
+implementationBindings:
+  - id: recording_actor
+    path: Sources/ScreenerKit/Screener.swift
+  - id: capture_session
+    path: Sources/ScreenerKit/Capture/ScreenerCaptureSession.swift

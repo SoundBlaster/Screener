@@ -1,0 +1,33 @@
+apiVersion: specpm.dev/v0.1
+kind: SpecPackage
+metadata:
+  id: screener.motion
+  name: Screener Motion proposal
+  version: 0.1.0
+  summary: Draft contracts for producing a local film from attributable application footage and timed component
+    renders.
+  license: MIT
+  authors:
+    - name: Screener contributors
+specs:
+  - path: specs/scenario.spec.yaml
+  - path: specs/acquisition.spec.yaml
+  - path: specs/composition.spec.yaml
+  - path: specs/delivery.spec.yaml
+index:
+  provides:
+    capabilities:
+      - screener.motion.scenario
+      - screener.motion.acquire
+      - screener.motion.compose
+      - screener.motion.deliver
+compatibility:
+  platforms:
+    - ios
+    - macos
+  languages:
+    - swift
+keywords:
+  - motion graphics
+  - native capture
+  - product demo

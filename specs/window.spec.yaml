@@ -1,0 +1,126 @@
+apiVersion: specpm.dev/v0.1
+kind: BoundarySpec
+metadata:
+  id: screener.window
+  title: Opt-in MCP window checkpoints
+  version: 0.1.0
+  status: draft
+  authors:
+    - name: Screener contributors
+intent:
+  summary: Let an agent explicitly capture a chosen macOS application window and review the resulting trace.
+scope:
+  boundedContext: screener.window
+  includes:
+    - The macOS system provider and a single active recording controller.
+  excludes:
+    - App interaction, implicit screen permission requests, timed sampling and full desktop recording.
+provides:
+  capabilities:
+    - id: screener.window.checkpoint
+      role: primary
+      summary: Request bounded macOS window checkpoints over an explicitly enabled MCP server.
+requires:
+  capabilities:
+    - id: screener.compositor.window
+      optional: false
+      summary: Refresh owner and capture a single native window.
+    - id: screener.session.record
+      optional: false
+      summary: Write a local trace.
+    - id: screener.trace.inspect
+      optional: false
+      summary: Expose the recording directory for review.
+interfaces:
+  inbound:
+    - id: recording_option
+      kind: cli
+      summary: At most one --recordings-dir PATH enables the additional tool set on macOS and adds this
+        directory to the catalog.
+    - id: commands
+      kind: library
+      summary: screener.windows takes appBundleID. screener.window_start takes appBundleID, windowID, processID
+        and name. screener.window_capture takes sessionID and reason. screener.window_stop takes sessionID.
+  outbound:
+    - id: results
+      kind: event
+      summary: Return matching window descriptors with titles or the session, window and process identity
+        and successful frame count. Propagate tool errors explicitly.
+effects:
+  sideEffects:
+    - id: observe_windows
+      kind: environment_read
+      summary: Enumerate on-screen windows for the requested app with existing consent.
+    - id: window_bundle
+      kind: filesystem_write
+      summary: Start, append requested stills and close a trace in the server-configured root.
+constraints:
+  - id: window_enable
+    level: MUST
+    statement: Without a recording controller the server must advertise only the four read tools and reject
+      recording calls. The CLI must reject duplicate recording roots. The client cannot choose a capture
+      path through tool arguments.
+  - id: window_start
+    level: MUST
+    statement: Require nonblank names, bundle IDs and reasons of at most 160 UTF-8 bytes, positive window
+      and process IDs and an exact matching bundle, window and PID at start. Start creates a session with
+      zero captures and no timer.
+  - id: window_request
+    level: MUST
+    statement: Require the active session UUID. Recheck the identity triple and capture one requested checkpoint.
+      Increment capturedFrames only after recordFrame succeeds. A vanished window, busy controller, wrong
+      session or request after 256 successful captures must fail.
+  - id: window_close
+    level: MUST
+    statement: Reject overlapping start, capture or stop transitions. Stop clears the active controller
+      entry before awaiting the end record. A failed stop can leave an incomplete trace. A second stop cannot
+      resume it.
+evidence:
+  - id: decision
+    kind: adr
+    path: docs/adr/ADR-0007-opt-in-mcp-window-recording.md
+    supports:
+      - constraints.window_enable
+      - constraints.window_request
+  - id: options
+    kind: source
+    path: Sources/screener-mcp/main.swift
+    supports:
+      - constraints.window_enable
+  - id: registration
+    kind: source
+    path: Sources/ScreenerMCP/ScreenerMCPServer.swift
+    supports:
+      - constraints.window_enable
+      - interfaces.inbound.commands
+  - id: controller
+    kind: source
+    path: Sources/ScreenerMCP/WindowRecording.swift
+    supports:
+      - constraints.window_start
+      - constraints.window_request
+      - constraints.window_close
+  - id: controller_cases
+    kind: test
+    path: Tests/ScreenerMCPTests/WindowRecordingTests.swift
+    supports:
+      - constraints.window_start
+      - constraints.window_request
+  - id: fixture
+    kind: documentation
+    path: docs/validation/mcp-window-capture-2026-11-10.md
+    supports:
+      - scope.excludes
+      - constraints.window_request
+provenance:
+  sourceConfidence:
+    intent: medium
+    boundary: medium
+    behavior: low
+  notes:
+    - Observed at the pinned Screener baseline. Host duties are draft integration requirements.
+implementationBindings:
+  - id: window_controller
+    path: Sources/ScreenerMCP/WindowRecording.swift
+  - id: registration_site
+    path: Sources/ScreenerMCP/ScreenerMCPServer.swift

@@ -1,0 +1,50 @@
+apiVersion: specpm.dev/v0.1
+kind: SpecPackage
+metadata:
+  id: screener
+  name: Screener
+  version: 0.1.0
+  summary: Local visual evidence for Apple app developers, screenshot authors and agents.
+  license: MIT
+  authors:
+    - name: Screener contributors
+specs:
+  - path: specs/trace.spec.yaml
+  - path: specs/capture.spec.yaml
+  - path: specs/session.spec.yaml
+  - path: specs/compositor.spec.yaml
+  - path: specs/inspection.spec.yaml
+  - path: specs/window.spec.yaml
+  - path: specs/shots.spec.yaml
+  - path: specs/workflow.spec.yaml
+index:
+  provides:
+    capabilities:
+      - screener.trace.store
+      - screener.capture.still
+      - screener.session.record
+      - screener.compositor.window
+      - screener.compositor.current_app
+      - screener.trace.inspect
+      - screener.window.checkpoint
+      - screener.shots.prepare
+      - screener.workflow.review
+compatibility:
+  platforms:
+    - ios
+    - macos
+  languages:
+    - swift
+    - python
+keywords:
+  - swiftui
+  - visual debugging
+  - screenshots
+  - mcp
+foreignArtifacts:
+  - format: hypercode
+    path: specs/screener.hc
+    role: documentation
+  - format: hypercode
+    path: specs/screener.hcs
+    role: documentation
