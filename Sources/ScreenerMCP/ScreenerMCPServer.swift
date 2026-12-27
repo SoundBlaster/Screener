@@ -1,3 +1,4 @@
+#if canImport(MCP)
 import Foundation
 import MCP
 
@@ -217,3 +218,4 @@ public enum ScreenerMCPServer {
         let sessions: [TraceSession]
     }
 }
+#endif

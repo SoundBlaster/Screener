@@ -1,7 +1,9 @@
 import Foundation
 import ImageIO
 import Testing
+#if canImport(MCP)
 import MCP
+#endif
 import ScreenerKit
 import ScreenerMCP
 
@@ -52,6 +54,7 @@ private actor CaptureGate {
 
 @Suite("Window recording")
 struct WindowRecordingTests {
+    #if canImport(MCP)
     @Test func mcpRecordsOnlyRequestedCheckpointsAndExposesTrace() async throws {
         let root = try temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: root) }
@@ -100,6 +103,7 @@ struct WindowRecordingTests {
         await server.stop()
         await client.disconnect()
     }
+    #endif
 
     @Test func disappearingWindowAndConcurrentStopFailWithoutLosingSession() async throws {
         let root = try temporaryDirectory()

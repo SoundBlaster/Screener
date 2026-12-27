@@ -1,3 +1,4 @@
+#if canImport(MCP)
 import Foundation
 import Testing
 import MCP
@@ -125,3 +126,4 @@ struct MCPServerTests {
         return url
     }
 }
+#endif

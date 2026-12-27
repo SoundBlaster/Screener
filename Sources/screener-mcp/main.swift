@@ -1,10 +1,13 @@
 import Foundation
+#if canImport(MCP)
 import MCP
+#endif
 import ScreenerMCP
 
 @main
 enum ScreenerMCPCommand {
     static func main() async throws {
+        #if canImport(MCP)
         let options = try options(from: Array(CommandLine.arguments.dropFirst()))
         var roots = options.roots.isEmpty ? TraceCatalog.defaultRoots : options.roots
         var recording: WindowRecordingController?
@@ -15,6 +18,9 @@ enum ScreenerMCPCommand {
         let server = await ScreenerMCPServer.make(catalog: TraceCatalog(roots: roots), recording: recording)
         try await server.start(transport: StdioTransport())
         try await server.waitUntilFinished()
+        #else
+        throw CommandError.unsupportedOS
+        #endif
     }
 
     private static func makeRecordingController(in directory: URL) throws -> WindowRecordingController {
@@ -54,7 +60,7 @@ enum ScreenerMCPCommand {
         case usage, unsupportedOS
         var errorDescription: String? {
             switch self {
-            case .unsupportedOS: "Window recording is only available on macOS."
+            case .unsupportedOS: "Run screener-mcp on a Mac with macOS 15 or later."
             case .usage: "Usage: screener-mcp [--traces-dir PATH]... [--recordings-dir PATH]"
             }
         }
