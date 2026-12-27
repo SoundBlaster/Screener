@@ -1,0 +1,109 @@
+apiVersion: specpm.dev/v0.1
+kind: BoundarySpec
+metadata:
+  id: screener.trace
+  title: Trace bundle v1
+  version: 0.1.0
+  status: draft
+  authors:
+    - name: Screener contributors
+intent:
+  summary: Allow a local reader to inspect the published prefix of an active or interrupted session.
+scope:
+  boundedContext: screener.trace
+  includes:
+    - One writer per fresh bundle, record publication and reader compatibility.
+  excludes:
+    - Multiwriter coordination, automatic recovery of orphan files and frame-rate playback.
+provides:
+  capabilities:
+    - id: screener.trace.store
+      role: primary
+      summary: Publish and recover version 1 trace bundles.
+requires:
+  capabilities: []
+interfaces:
+  inbound:
+    - id: bundle_writer
+      kind: library
+      summary: TraceBundleWriter(url:manifest:) takes a fresh directory URL and session manifest. writeBlob
+        returns a relative path. append returns a TraceRecord.
+    - id: bundle_reader
+      kind: library
+      summary: TraceBundleReader(url:) exposes manifest(), timeline() and timelineResult() with skippedOptionalKinds.
+  outbound:
+    - id: bundle_layout
+      kind: file
+      summary: A .vtrace directory holds manifest.json, timeline.jsonl and frames/, thumbs/ and semantic/
+        subdirectories.
+effects:
+  sideEffects:
+    - id: publish
+      kind: filesystem_write
+      summary: Create directories, atomically write the manifest and individual blobs, append and synchronize
+        timeline lines.
+    - id: decode
+      kind: filesystem_read
+      summary: Read the manifest and timeline, check referenced files at publication.
+constraints:
+  - id: trace_format
+    level: MUST
+    statement: Readers must require formatVersion 1 and an existing timeline for timeline reads. Identity
+      is the manifest session UUID. A valid manifest alone says nothing about completion.
+  - id: trace_order
+    level: MUST
+    statement: For a fresh writer the first sequence is zero. Each successful append advances it once. Records
+      carry a UUID, timestamp, monotonic nanoseconds, kind, name, string metadata and optional blob. Closing
+      forbids further appends and blob writes.
+  - id: trace_blob
+    level: MUST
+    statement: A writer must reject a referenced blob unless it resolves to a regular file inside the bundle
+      with a valid relative path. A blob may survive a failed append. Consumers must use published records
+      to find frames.
+  - id: trace_prefix
+    level: MUST
+    statement: Read complete LF-terminated lines in file order. Ignore an unterminated tail. Reject a malformed
+      complete line or unknown required kind with its line number. Skip an unknown kind explicitly marked
+      optional and report it via timelineResult(). An empty prefix is valid.
+evidence:
+  - id: manifest_version
+    kind: source
+    path: Sources/ScreenerCore/TraceManifest.swift
+    supports:
+      - constraints.trace_format
+  - id: event_shape
+    kind: source
+    path: Sources/ScreenerCore/TraceRecord.swift
+    supports:
+      - constraints.trace_order
+  - id: append_rules
+    kind: source
+    path: Sources/ScreenerCore/TraceBundleWriter.swift
+    supports:
+      - constraints.trace_order
+      - constraints.trace_blob
+  - id: read_rules
+    kind: source
+    path: Sources/ScreenerCore/TraceBundleReader.swift
+    supports:
+      - constraints.trace_format
+      - constraints.trace_prefix
+  - id: round_trip_cases
+    kind: test
+    path: Tests/ScreenerCoreTests/TraceBundleTests.swift
+    supports:
+      - constraints.trace_prefix
+      - constraints.trace_blob
+      - constraints.trace_order
+provenance:
+  sourceConfidence:
+    intent: medium
+    boundary: medium
+    behavior: low
+  notes:
+    - Observed at the pinned Screener baseline. Host duties are draft integration requirements.
+implementationBindings:
+  - id: writer
+    path: Sources/ScreenerCore/TraceBundleWriter.swift
+  - id: reader
+    path: Sources/ScreenerCore/TraceBundleReader.swift

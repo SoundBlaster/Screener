@@ -1,0 +1,27 @@
+System#screener
+  SDK.swift#screener-kit
+    Runtime#runtime
+      SessionManager#sessions
+      MarkerAPI#markers
+      CaptureCoordinator#capture
+    Capture#capture-system
+      CaptureBackend#capture-backend
+      CustomFrame
+      Compositor
+        CurrentApp
+        Window
+  TraceFormat#vtrace
+    Manifest#manifest
+    Timeline#timeline
+    ArtifactStore#artifacts
+  Utility.macos#screener-mcp
+    Discovery#discovery
+    Reader#reader
+    Presentation#presentation
+    MCP#model-context-protocol
+    WindowRecording
+  Screenshots
+    Installation
+    Scenario
+    Collection
+    Preparation

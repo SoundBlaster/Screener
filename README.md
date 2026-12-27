@@ -201,6 +201,10 @@ articles on recording, capture backends, and MCP inspection. See the
 [documentation guide](docs/documentation.md) for local builds, platform-specific
 references, and publishing through GitHub Pages or Swift Package Index.
 
+The [draft SpecPM contracts](specs/README.md) cover capture, inspection
+and screenshot workflows at a pinned source revision. The separate
+[Motion proposal](Motion/README.md) outlines a video experiment.
+
 ## Automate App Store screenshots
 
 ![Screener screenshot skill — devices, capture and App Store](.agents/skills/screener-app-store-screenshots/assets/hero-app-store-screenshots.png)

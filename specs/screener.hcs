@@ -1,0 +1,83 @@
+System:
+  contract: "screener.workflow"
+  implementation: "Package.swift"
+SDK:
+  implementation: "Sources/ScreenerKit/Screener.swift"
+Runtime:
+  contract: "screener.session"
+SessionManager:
+  symbol: "Screener.startSession / stopSession"
+MarkerAPI:
+  symbol: "Screener.mark"
+CaptureCoordinator:
+  implementation: "Sources/ScreenerKit/Capture/ScreenerCaptureSession.swift"
+Capture:
+  contract: "screener.capture"
+CaptureBackend:
+  implementation: "Sources/ScreenerKit/Capture/ScreenerCaptureSource.swift"
+  symbol: "ScreenerCaptureSource.capture"
+CustomFrame:
+  implementation: "Sources/ScreenerKit/Capture/CapturedFrame.swift"
+Compositor:
+  contract: "screener.compositor"
+CurrentApp:
+  implementation: "Sources/ScreenerKit/Capture/ScreenCaptureKitSession.swift"
+  profile: "physical iOS 27+ with framework"
+Window:
+  implementation: "Sources/ScreenerScreenCaptureKit/ScreenCaptureKitWindowSource.swift"
+  profile: "macOS"
+TraceFormat:
+  contract: "screener.trace"
+Manifest:
+  implementation: "Sources/ScreenerCore/TraceManifest.swift"
+Timeline:
+  implementation: "Sources/ScreenerCore/TraceRecord.swift"
+ArtifactStore:
+  implementation: "Sources/ScreenerCore/TraceBundleWriter.swift"
+Utility:
+  implementation: "Sources/screener-mcp/main.swift"
+  contract: "screener.inspection"
+Discovery:
+  implementation: "Sources/ScreenerMCP/TraceCatalog.swift"
+Reader:
+  implementation: "Sources/ScreenerCore/TraceBundleReader.swift"
+Presentation:
+  implementation: "Sources/ScreenerMCP/ContactSheetRenderer.swift"
+MCP:
+  implementation: "Sources/ScreenerMCP/ScreenerMCPServer.swift"
+WindowRecording:
+  contract: "screener.window"
+  implementation: "Sources/ScreenerMCP/WindowRecording.swift"
+  activation: "--recordings-dir on macOS"
+Screenshots:
+  contract: "screener.shots"
+Installation:
+  implementation: ".agents/skills/screener-app-store-screenshots/scripts/install.py"
+Scenario:
+  owner: "consuming app and UI tests"
+Collection:
+  implementation: ".agents/skills/screener-app-store-screenshots/scripts/run.py"
+  symbol: "collect"
+Preparation:
+  implementation: ".agents/skills/screener-app-store-screenshots/scripts/run.py"
+  symbol: "prepare"
+@renderer[uikit]:
+  CaptureBackend:
+    implementation: "Sources/ScreenerKit/Platforms/UIKit/UIKitCaptureSource.swift"
+    symbol: "UIKitCaptureSource.capture"
+@renderer[appkit]:
+  CaptureBackend:
+    implementation: "Sources/ScreenerKit/Platforms/AppKit/AppKitCaptureSource.swift"
+    symbol: "AppKitCaptureSource.capture"
+@renderer[swiftui]:
+  CaptureBackend:
+    implementation: "Sources/ScreenerKit/Platforms/SwiftUI/SwiftUICaptureSource.swift"
+    symbol: "SwiftUICaptureSource.capture"
+@batch[simulator]:
+  Scenario:
+    implementation: ".agents/skills/screener-app-store-screenshots/assets/ScreenshotHarness.swift"
+@batch[macos]:
+  Scenario:
+    implementation: ".agents/skills/screener-app-store-screenshots/assets/ScreenshotHarnessMac.swift"
+  Collection:
+    runner: ".agents/skills/screener-app-store-screenshots/scripts/run_macos.py"

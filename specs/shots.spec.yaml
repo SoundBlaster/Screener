@@ -1,0 +1,153 @@
+apiVersion: specpm.dev/v0.1
+kind: BoundarySpec
+metadata:
+  id: screener.shots
+  title: Paired screenshot collection and preparation
+  version: 0.1.0
+  status: draft
+  authors:
+    - name: Screener contributors
+intent:
+  summary: Give a release reviewer a reproducible pair of host and system images per requested checkpoint.
+scope:
+  boundedContext: screener.shots
+  includes:
+    - Repository screenshot templates, iOS Simulator and macOS window batches.
+  excludes:
+    - Automatic App Store upload, arbitrary device support, partial capture resume and proof of visual equivalence.
+provides:
+  capabilities:
+    - id: screener.shots.prepare
+      role: primary
+      summary: Collect and prepare paired reference screenshots for local review.
+requires:
+  capabilities:
+    - id: screener.session.record
+      optional: false
+      summary: Write the host trace for each run.
+    - id: screener.capture.still
+      optional: false
+      summary: Supply the native app-side UIKit or AppKit still.
+interfaces:
+  inbound:
+    - id: install_tools
+      kind: cli
+      summary: install.py receives --root, --app-sources, --test-sources and platform. The app supplies
+        navigation, readiness, configuration and a test target.
+    - id: run_batch
+      kind: cli
+      summary: run.py or run_macos.py accepts --config for collection or --prepare-output for a previously
+        collected batch. Use trusted project configurations and an appropriate Xcode environment.
+  outbound:
+    - id: gallery
+      kind: file
+      summary: Emit manifest.json, traces, paired raw assets, prepared PNGs with hashes and review.html.
+        A partial directory alone cannot establish completion.
+effects:
+  sideEffects:
+    - id: tools_copied
+      kind: filesystem_write
+      summary: Copy selected adapters and provenance into a consumer repository. Store batch outputs and
+        diagnostics.
+    - id: local_jobs
+      kind: process_spawn
+      summary: Run project build and UI test commands, Simulator tooling where applicable and local Swift
+        preparation.
+constraints:
+  - id: shots_install
+    level: MUST
+    statement: Preflight destination containment, existing tool files, source availability and existing
+      provenance before copying. Preserve source, target and SHA-256 for copied entries. Filesystem failures
+      during copying may leave a partial installation.
+  - id: shots_config
+    level: MUST
+    statement: Require nonempty unique locales and checkpoint names. Accept up to 16 checkpoints per orientation.
+      Simulator orientations are portrait and landscapeLeft. macOS uses window with matching 1x or 2x horizontal
+      and vertical scale.
+  - id: shots_pair
+    level: MUST
+    statement: Wait for the requested presentation and app readiness with stable geometry for 0.8 seconds
+      in a 12-second polling window. The test must receive a matching complete acknowledgement before taking
+      the system reference. The two captures are sequential.
+  - id: shots_collect
+    level: MUST
+    statement: Require a successful stop, one trace per run, contiguous zero-based sequence ending in sessionEnded,
+      exactly ordered checkpoints and matching system names. Validate point dimensions times scale against
+      expected pixels. Only a Simulator system reference can use reversed encoded dimensions.
+  - id: shots_prepare
+    level: MUST
+    statement: Preparation requires collectionComplete, an exact unique backend × locale × orientation ×
+      checkpoint set, unchanged raw hashes and closed ordered traces. Verify prepared geometry and bit depth.
+      Mark complete only after writing the review gallery.
+  - id: shots_pixels
+    level: MUST
+    statement: Accept RGB inputs with 8 or 16 bits per component and EXIF orientations 1, 3, 6 or 8. Reject
+      translucent pixels. Normalize orientation by pixel permutation, remove opaque alpha and require equal
+      decoded pixels at the expected dimensions and depth.
+evidence:
+  - id: install_source
+    kind: source
+    path: .agents/skills/screener-app-store-screenshots/scripts/install.py
+    supports:
+      - constraints.shots_install
+  - id: runner
+    kind: source
+    path: .agents/skills/screener-app-store-screenshots/scripts/run.py
+    supports:
+      - constraints.shots_config
+      - constraints.shots_collect
+      - constraints.shots_prepare
+  - id: desktop_runner
+    kind: source
+    path: .agents/skills/screener-app-store-screenshots/scripts/run_macos.py
+    supports:
+      - constraints.shots_config
+      - constraints.shots_collect
+  - id: batch_tests
+    kind: test
+    path: .agents/skills/screener-app-store-screenshots/scripts/test_tools.py
+    supports:
+      - constraints.shots_collect
+      - constraints.shots_prepare
+      - constraints.shots_install
+  - id: screenshotharness
+    kind: source
+    path: .agents/skills/screener-app-store-screenshots/assets/ScreenshotHarness.swift
+    supports:
+      - constraints.shots_pair
+  - id: screenshotharnessmac
+    kind: source
+    path: .agents/skills/screener-app-store-screenshots/assets/ScreenshotHarnessMac.swift
+    supports:
+      - constraints.shots_pair
+  - id: screenshotscenario
+    kind: source
+    path: .agents/skills/screener-app-store-screenshots/assets/ScreenshotScenario.swift
+    supports:
+      - constraints.shots_pair
+  - id: screenshotscenariomac
+    kind: source
+    path: .agents/skills/screener-app-store-screenshots/assets/ScreenshotScenarioMac.swift
+    supports:
+      - constraints.shots_pair
+  - id: native_png
+    kind: source
+    path: .agents/skills/screener-app-store-screenshots/scripts/prepare.swift
+    supports:
+      - constraints.shots_pixels
+provenance:
+  sourceConfidence:
+    intent: medium
+    boundary: medium
+    behavior: low
+  notes:
+    - Observed at the pinned Screener baseline. Host duties are draft integration requirements.
+implementationBindings:
+  - id: installer
+    path: .agents/skills/screener-app-store-screenshots/scripts/install.py
+  - id: simulator
+    path: .agents/skills/screener-app-store-screenshots/scripts/run.py
+  - id: macos
+    path: .agents/skills/screener-app-store-screenshots/scripts/run_macos.py
+  - id: png_preparation
+    path: .agents/skills/screener-app-store-screenshots/scripts/prepare.swift

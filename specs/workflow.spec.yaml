@@ -1,0 +1,130 @@
+apiVersion: specpm.dev/v0.1
+kind: BoundarySpec
+metadata:
+  id: screener.workflow
+  title: Assemble application evidence for review
+  version: 0.1.0
+  status: draft
+  authors:
+    - name: Screener contributors
+intent:
+  summary: Help an app team decide which observations support a claim about a particular UI state.
+scope:
+  boundedContext: screener.workflow
+  includes:
+    - Embedded capture, host reads, opt-in macOS checkpoints and paired screenshot batches.
+  excludes:
+    - Proposed Motion exports, visual correctness judgments, remote device transport and test infrastructure.
+provides:
+  capabilities:
+    - id: screener.workflow.review
+      role: primary
+      summary: Relate an application event to reviewable visual evidence.
+requires:
+  capabilities:
+    - id: screener.session.record
+      optional: false
+      summary: Produce the trace locally or supply one from another host.
+    - id: screener.trace.inspect
+      optional: false
+      summary: Resolve observations by identity.
+    - id: screener.window.checkpoint
+      optional: true
+      summary: Use when the selected macOS process is external.
+    - id: screener.shots.prepare
+      optional: true
+      summary: Use for the paired release-review workflow.
+interfaces:
+  inbound:
+    - id: review_request
+      kind: config
+      summary: Choose a build, platform, artifact root, surface, expected state and evidence profile. The
+        caller owns the scenario and authority to capture.
+  outbound:
+    - id: review_result
+      kind: file
+      summary: Return the selected trace and applicable image references, plus explicit gaps. An app or
+        reviewer must interpret the observations.
+effects:
+  sideEffects:
+    - id: collection
+      kind: filesystem_write
+      summary: Capture profiles create local evidence. Existing-trace review only reads it.
+    - id: reviewer
+      kind: event_emit
+      summary: An MCP reviewer receives selected local records and pixels.
+constraints:
+  - id: workflow_profile
+    level: MUST
+    statement: Select a compatible producer before capture. The package baseline requires Swift tools 6.2.3,
+      iOS 16 or macOS 15. A physical iOS compositor session has additional requirements. Optional recording
+      authority must be explicit.
+  - id: workflow_identity
+    level: MUST
+    statement: The integrating host must bind scenario, build, surface, session and checkpoint identity
+      across collection and review. Treat a marker as a reported event, not proof of the state in an adjacent
+      image. Recheck identity on a changed build or window.
+  - id: workflow_completion
+    level: MUST
+    statement: The caller must track each capture error, finish producers before closing the trace and distinguish
+      an active or interrupted prefix from a successful complete batch. Report a missing checkpoint as unavailable.
+  - id: workflow_review
+    level: MUST
+    statement: Use system references to assess disputed materials on the same profile. Do not infer motion
+      continuity from sparse observations. The host must limit distribution of traces, raw images and metadata
+      to intended reviewers.
+evidence:
+  - id: deployment
+    kind: package_manifest
+    path: Package.swift
+    supports:
+      - constraints.workflow_profile
+  - id: opt_in
+    kind: adr
+    path: docs/adr/ADR-0007-opt-in-mcp-window-recording.md
+    supports:
+      - constraints.workflow_profile
+      - constraints.workflow_identity
+  - id: closure
+    kind: source
+    path: Sources/ScreenerKit/Screener.swift
+    supports:
+      - constraints.workflow_completion
+  - id: prefix
+    kind: source
+    path: Sources/ScreenerCore/TraceBundleReader.swift
+    supports:
+      - constraints.workflow_completion
+  - id: paired
+    kind: source
+    path: .agents/skills/screener-app-store-screenshots/scripts/run.py
+    supports:
+      - constraints.workflow_completion
+      - constraints.workflow_review
+  - id: responsibilities
+    kind: documentation
+    path: specs/README.md
+    supports:
+      - constraints.workflow_identity
+      - constraints.workflow_review
+      - constraints.workflow_completion
+  - id: limits
+    kind: documentation
+    path: docs/capture-capabilities.md
+    supports:
+      - constraints.workflow_review
+provenance:
+  sourceConfidence:
+    intent: medium
+    boundary: medium
+    behavior: low
+  notes:
+    - Assembly duties inferred from the cited child contracts. The repository does not implement a unified
+      review command.
+implementationBindings:
+  - id: sdk
+    path: Sources/ScreenerKit/Screener.swift
+  - id: host
+    path: Sources/screener-mcp/main.swift
+  - id: batch
+    path: .agents/skills/screener-app-store-screenshots/scripts/run.py

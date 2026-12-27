@@ -1,0 +1,143 @@
+apiVersion: specpm.dev/v0.1
+kind: BoundarySpec
+metadata:
+  id: screener.capture
+  title: Still images and frame ownership
+  version: 0.1.0
+  status: draft
+  authors:
+    - name: Screener contributors
+intent:
+  summary: Choose a renderer and deliver stable image pixels with a scale in pixels per point.
+scope:
+  boundedContext: screener.capture
+  includes:
+    - Main-actor hierarchy or subtree rendering and supplied image, buffer and timing inputs.
+  excludes:
+    - A guarantee that snapshots reproduce every glass, GPU or system surface. Continuous recording.
+provides:
+  capabilities:
+    - id: screener.capture.still
+      role: primary
+      summary: Acquire a scaled still from a view or supplied pixels.
+requires:
+  capabilities: []
+interfaces:
+  inbound:
+    - id: source_api
+      kind: library
+      summary: ScreenerCaptureSource.capture() returns one CapturedImage on the main actor or throws.
+    - id: image_input
+      kind: library
+      summary: CapturedImage accepts CGImage, platform images, encoded bytes, raw pixels, Core Image or
+        supported Core Video buffers. CapturedFrame adds optional presentationSeconds.
+  outbound:
+    - id: snapshot
+      kind: library
+      summary: Return a positive-size CGImage and a finite positive display scale. Reject invalid geometry
+        or unavailable images.
+effects:
+  sideEffects:
+    - id: sample_ui
+      kind: environment_read
+      summary: Read current UI state and allocate an image. Copying initializers own the resulting pixel
+        snapshot.
+constraints:
+  - id: capture_ui
+    level: MUST
+    statement: UIKit must use finite positive view bounds, current display scale when valid and drawHierarchy,
+      defaulting to afterScreenUpdates=true. An incomplete hierarchy throws. AppKit derives scale from bitmap
+      width divided by bounds width and automatically fills only a window content view with its background.
+  - id: capture_subtree
+    level: MUST
+    statement: SwiftUI must use ImageRenderer on the supplied subtree, default scale 1. Reject invalid scale
+      or nonpositive or nonfinite proposed dimensions. The host must supply any required environment.
+  - id: capture_lifetime
+    level: MUST
+    statement: Callers supplying a CGImage must keep externally backed pixels stable through awaited recording.
+      Raw pixel input must have positive dimensions, RGB space, at least four bytes per pixel per row and
+      sufficient backing data. Raw and pixel buffer copies permit reuse after initialization.
+  - id: capture_sample
+    level: MUST
+    statement: The public Core Video adapter must copy nonplanar 32BGRA or 32RGBA with producer writes excluded
+      during the copy. Reject unsupported formats and invalid or unready image samples. Numeric source PTS
+      becomes seconds, otherwise absent. Explicit nonfinite presentation times must fail.
+  - id: capture_orientation
+    level: MUST
+    statement: Encoded data contributes image zero with EXIF orientation applied. Oriented CIImage conversion
+      requires a finite positive integral extent and RGB space and renders SDR RGBA8. UIImage uses its own
+      scale and orientation. NSImage requires explicit pixel dimensions and scale.
+evidence:
+  - id: ios_view
+    kind: source
+    path: Sources/ScreenerKit/Platforms/UIKit/UIKitCaptureSource.swift
+    supports:
+      - constraints.capture_ui
+  - id: mac_view
+    kind: source
+    path: Sources/ScreenerKit/Platforms/AppKit/AppKitCaptureSource.swift
+    supports:
+      - constraints.capture_ui
+  - id: subtree
+    kind: source
+    path: Sources/ScreenerKit/Platforms/SwiftUI/SwiftUICaptureSource.swift
+    supports:
+      - constraints.capture_subtree
+  - id: image
+    kind: source
+    path: Sources/ScreenerKit/Capture/CapturedImage.swift
+    supports:
+      - constraints.capture_lifetime
+  - id: conversion
+    kind: source
+    path: Sources/ScreenerKit/Capture/CapturedImage+Inputs.swift
+    supports:
+      - constraints.capture_lifetime
+      - constraints.capture_orientation
+  - id: platforms
+    kind: source
+    path: Sources/ScreenerKit/Capture/CapturedImage+PlatformImages.swift
+    supports:
+      - constraints.capture_orientation
+  - id: video
+    kind: source
+    path: Sources/ScreenerKit/Capture/CapturedImage+CoreVideo.swift
+    supports:
+      - constraints.capture_sample
+      - constraints.capture_lifetime
+  - id: time
+    kind: source
+    path: Sources/ScreenerKit/Capture/CapturedFrame.swift
+    supports:
+      - constraints.capture_sample
+  - id: ios_expectations
+    kind: test
+    path: Tests/ScreenerKitTests/UIKitCaptureTests.swift
+    supports:
+      - constraints.capture_ui
+      - constraints.capture_orientation
+  - id: glass_comparison
+    kind: documentation
+    path: docs/validation/glass-research-2026-10-09/README.md
+    supports:
+      - scope.excludes
+provenance:
+  sourceConfidence:
+    intent: medium
+    boundary: medium
+    behavior: low
+  notes:
+    - Observed at the pinned Screener baseline. Host duties are draft integration requirements.
+implementationBindings:
+  - id: capture_protocol
+    path: Sources/ScreenerKit/Capture/ScreenerCaptureSource.swift
+  - id: uikit
+    path: Sources/ScreenerKit/Platforms/UIKit/UIKitCaptureSource.swift
+  - id: appkit
+    path: Sources/ScreenerKit/Platforms/AppKit/AppKitCaptureSource.swift
+  - id: swiftui
+    path: Sources/ScreenerKit/Platforms/SwiftUI/SwiftUICaptureSource.swift
+  - id: custom_image
+    path: Sources/ScreenerKit/Capture/CapturedImage.swift
+  - id: timed_frame
+    path: Sources/ScreenerKit/Capture/CapturedFrame.swift

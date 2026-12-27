@@ -1,0 +1,73 @@
+apiVersion: specpm.dev/v0.1
+kind: BoundarySpec
+metadata:
+  id: screener.motion.scenario
+  title: Observed application run
+  version: 0.1.0
+  status: draft
+  authors:
+    - name: Screener contributors
+intent:
+  summary: Let a producer repeat a shot against a known application state and identify a failed take.
+scope:
+  boundedContext: screener.motion.scenario
+  includes:
+    - Application mode, synthetic inputs and stable semantic checkpoint IDs.
+  excludes:
+    - Arbitrary control of third-party apps and deterministic seeking through system animations.
+provides:
+  capabilities:
+    - id: screener.motion.scenario
+      role: primary
+      summary: Describe and observe an application run against known demo data.
+requires:
+  capabilities: []
+interfaces:
+  inbound:
+    - id: brief
+      kind: config
+      summary: The app integrator supplies a build identity, fixture version, target, locale, appearance,
+        point size, display scale, named actions and expected postconditions with deadlines.
+  outbound:
+    - id: observations
+      kind: event
+      summary: Return a run ID and ordered checkpoint occurrences with monotonic time, units, observed state
+        and a terminal outcome.
+effects:
+  sideEffects:
+    - id: apply_action
+      kind: state_mutation
+      summary: Drive the declared demo state and restore or discard that state on exit.
+constraints:
+  - id: scenario_identity
+    level: MUST
+    statement: Assign a unique run ID per attempt and retain the brief. Reusing a scenario on a changed
+      build or profile must produce a separately identifiable run.
+  - id: scenario_observe
+    level: MUST
+    statement: Check initial conditions and observe each postcondition within the specified deadline. Identify
+      repeated events by occurrence. A dispatched action alone cannot satisfy a state assertion.
+  - id: scenario_cancel
+    level: MUST
+    statement: On mismatch, timeout or cancellation, stop issuing actions and report the reason, last observed
+      checkpoint if any and cleanup outcome. Restore or discard isolated fixture state after acquisition
+      releases it.
+evidence:
+  - id: pilot_design
+    kind: documentation
+    path: README.md
+    supports:
+      - intent.summary
+      - provides.capabilities.screener.motion.scenario
+      - constraints.scenario_identity
+      - constraints.scenario_observe
+      - constraints.scenario_cancel
+provenance:
+  sourceConfidence:
+    intent: medium
+    boundary: medium
+    behavior: unknown
+  notes:
+    - Design proposal for the ASP pilot. Evidence identifies review criteria only. No implementation or
+      acceptance claim.
+implementationBindings: []
