@@ -17,7 +17,7 @@ The constraints propose an interface between roles. Implementation choices, incl
 
 ## First experiment · a private item among 24 photos
 
-Use the ASP Playground with synthetic fixtures. The source app owns the labels, data, timing of user actions and authorization result. Limit the first film to one gesture in a single selection flow. This example supplies test inputs for the proposal. It records no test result.
+Use the ASP Playground with synthetic fixtures. The source app owns the labels, data, timing of user actions and authorization result. Limit the first film to deselecting one item and confirming the adjusted selection. This example supplies test inputs for the proposal. It records no test result.
 
 | Output interval at 60 fps | Expected event or cut | Review evidence |
 | --- | --- | --- |
@@ -38,7 +38,7 @@ scenario reference only. Its full-file SHA-256 is
 
 | Case | Draft claims | Evidence requested before acceptance | Decision owner |
 | --- | --- | --- | --- |
-| Repeat the nominal run twice | scenario_identity, scenario_observe, delivery_lineage | Separate run IDs, same fixture and ordered state checks, output can be traced to each take | App integrator |
+| Repeat the nominal run twice | scenario_identity, scenario_observe, composition_evidence, delivery_lineage | Separate run IDs, same fixture and ordered state checks, output can be traced to each take | App integrator |
 | Wrong build, missing item, timeout or cancellation | scenario_observe, scenario_cancel, acquisition_close | Failure includes last observed checkpoint, collection ends, no successful output for that run | App integrator |
 | Native glass in light and dark | acquisition_source, composition_geometry | Compare a settled crop with a same-device system reference in each appearance. Inspect the transition in motion | Designer |
 | Declined permission, source disappears or switches owner | acquisition_source, acquisition_close | No unauthorized capture, no substitute surface, explicit terminal outcome | Capture maintainer |
