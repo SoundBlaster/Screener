@@ -59,7 +59,7 @@ struct WindowRecordingTests {
         let recording = WindowRecordingController(root: root, provider: provider)
         let catalog = TraceCatalog(roots: [root])
         let server = await ScreenerMCPServer.make(catalog: catalog, recording: recording)
-        let transports = await InMemoryTransport.createConnectedPair()
+        let transports = InMemoryTransport.makePair()
         let client = Client(name: "window-test", version: "1")
         try await server.start(transport: transports.server)
         _ = try await client.connect(transport: transports.client)

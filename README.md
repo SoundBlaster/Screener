@@ -21,9 +21,10 @@ through a local, read-only **MCP server**.
 
 ## Quick start: iOS Simulator → your agent
 
-You need a Mac, Xcode with Swift 6.1 or later, an iOS 16+ app, and an MCP client
-that can display images. This example uses UIKit; SwiftUI apps can capture their
-hosting window with the same adapter.
+Use macOS 15 or later and Xcode with Swift 6.2.3 or later.
+The MCP server uses MCP Swift SDK 1.x. Choose an MCP client that displays images.
+ScreenerKit supports iOS 16 and later. This example uses UIKit. SwiftUI apps can
+capture their hosting window with the same adapter.
 
 ### 1. Add the package
 

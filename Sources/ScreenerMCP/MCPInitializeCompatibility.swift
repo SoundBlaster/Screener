@@ -1,13 +1,9 @@
 import Foundation
-import MCP
 
-/// Adapts experimental initialization capabilities to the shape accepted by
-/// the current MCP Swift SDK.
+/// Compatibility with older peers that only accept string-valued experimental capabilities.
+/// Screener's stdio server passes all values directly to MCP Swift SDK 1.0.0.
 public enum MCPInitializeCompatibility {
-    /// The SDK currently decodes experimental capabilities as `[String: String]`.
-    /// Codex may send object-valued feature declarations, which the server does
-    /// not consume. Preserve string-valued entries and remove unsupported values
-    /// before the SDK decodes the initialization request.
+    /// Filter non-string values only when forwarding to a legacy peer.
     public static func normalized(_ messageData: Data) -> Data {
         guard var message = (try? JSONSerialization.jsonObject(with: messageData)) as? [String: Any],
               message["method"] as? String == "initialize",

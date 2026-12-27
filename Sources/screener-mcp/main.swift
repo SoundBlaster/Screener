@@ -13,13 +13,12 @@ enum ScreenerMCPCommand {
             roots.append(directory)
         }
         let server = await ScreenerMCPServer.make(catalog: TraceCatalog(roots: roots), recording: recording)
-        try await server.start(transport: CodexCompatibleStdioTransport())
-        await server.waitUntilCompleted()
+        try await server.start(transport: StdioTransport())
+        try await server.waitUntilFinished()
     }
 
     private static func makeRecordingController(in directory: URL) throws -> WindowRecordingController {
         #if os(macOS)
-        guard #available(macOS 14, *) else { throw CommandError.unsupportedOS }
         return WindowRecordingController(root: directory, provider: SystemWindowCaptureProvider())
         #else
         throw CommandError.unsupportedOS
@@ -55,8 +54,8 @@ enum ScreenerMCPCommand {
         case usage, unsupportedOS
         var errorDescription: String? {
             switch self {
+            case .unsupportedOS: "Window recording is only available on macOS."
             case .usage: "Usage: screener-mcp [--traces-dir PATH]... [--recordings-dir PATH]"
-            case .unsupportedOS: "Window recording requires macOS 14 or later."
             }
         }
     }

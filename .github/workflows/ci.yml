@@ -48,8 +48,10 @@ jobs:
         run: swift --version
       - name: Test package
         run: swift test
-      - name: Build for iOS Simulator
-        run: swift build --triple arm64-apple-ios16.0-simulator --sdk "$(xcrun --sdk iphonesimulator --show-sdk-path)"
+      - name: Build ScreenerKit for iOS 16 Simulator
+        run: swift build --target ScreenerKit --triple arm64-apple-ios16.0-simulator --sdk "$(xcrun --sdk iphonesimulator --show-sdk-path)"
+      - name: Build all products with the MCP SDK for iOS 18 Simulator
+        run: swift build --triple arm64-apple-ios18.0-simulator --sdk "$(xcrun --sdk iphonesimulator --show-sdk-path)"
       - name: Build macOS fixture app
         run: swift build --package-path Examples/ScreenerFixture
       - name: Test UIKit capture on Simulator

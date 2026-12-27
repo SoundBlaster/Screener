@@ -1,9 +1,9 @@
-// swift-tools-version: 6.1
+// swift-tools-version: 6.2.3
 import PackageDescription
 
 let package = Package(
     name: "Screener",
-    platforms: [.iOS(.v16), .macOS(.v13)],
+    platforms: [.iOS(.v16), .macOS(.v15)],
     products: [
         .library(name: "ScreenerCore", targets: ["ScreenerCore"]),
         .library(name: "ScreenerKit", targets: ["ScreenerKit"]),
@@ -13,7 +13,7 @@ let package = Package(
         .executable(name: "screener-benchmarks", targets: ["screener-benchmarks"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/modelcontextprotocol/swift-sdk.git", from: "0.12.1"),
+        .package(url: "https://github.com/modelcontextprotocol/swift-sdk.git", from: "1.0.0"),
         .package(url: "https://github.com/swiftlang/swift-docc-plugin", from: "1.5.0"),
     ],
     targets: [

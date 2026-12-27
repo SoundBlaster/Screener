@@ -117,7 +117,7 @@ image/buffer conversion at this boundary. These additions ship in 0.2.0; verify
 the consumer's resolved version includes them. See the DocC `CustomFrames` article
 for formats, color conversion, memory ownership and source timestamps.
 
-The new module provides macOS 14+ async window stills:
+The new module provides macOS 15+ async window stills:
 
 ```swift
 import ScreenerKit
@@ -135,7 +135,7 @@ checks fail explicitly; there is no desktop/hierarchy fallback or sampling loop.
 
 ## Opt-in MCP window recording
 
-On macOS 14 or later, launch a separate `screener-mcp` process with an explicit
+On macOS 15 or later, launch a separate `screener-mcp` process with an explicit
 output root to enable window recording:
 
 ```sh
