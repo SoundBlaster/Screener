@@ -7,7 +7,6 @@ import ScreenerKit
 /// Captures a specific macOS window through the system compositor at native pixels.
 /// Requires existing Screen Recording authorization; capture never presents a permission prompt.
 /// This async still source does not conform to the synchronous hierarchy-renderer protocol.
-@available(macOS 14, *)
 @MainActor
 public struct ScreenCaptureKitWindowSource {
     /// Failures detected before or after the system screenshot call.

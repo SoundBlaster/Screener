@@ -36,7 +36,7 @@ That finding applies to the tested SDR Metal window. RealityKit, HDR/EDR,
 protected content, occlusion and sustained capture remain unverified; macOS evidence
 does not establish iOS-device or Simulator GPU fidelity. Use matched system references
 and inspect content, not just PNG geometry. The historical pilot used a consumer-local adapter. The working source now
-supplies the optional ScreenerScreenCaptureKit product for macOS 14+ window stills,
+supplies the optional ScreenerScreenCaptureKit product for macOS 15+ window stills,
 feeding the same `recordFrame` API. It is unreleased; older pins do not gain it
 when a plugin or reader is updated. A fresh packaged-adapter pilot repeats the
 14 native comparisons; RealityKit/HDR/continuous capture remain unverified.

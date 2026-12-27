@@ -12,7 +12,7 @@ capture, backend limits, export, and agent inspection.
 
 ## Build locally
 
-With Xcode and Swift 6.1 or later selected:
+With Xcode and Swift 6.2.3 or later selected:
 
 ```sh
 python3 .github/scripts/build_documentation.py

@@ -5,8 +5,8 @@ Capture explicit macOS windows through Apple's system compositor and store them 
 ## Overview
 
 This optional product depends on ScreenerKit. Apps supplying custom frames do not
-need to import or link it. The package minimum remains macOS 13; window still
-capture requires macOS 14 or later. Its symbols are absent on iOS and Simulator.
+need to import or link it. The package requires macOS 15 or later.
+Its symbols are absent on iOS and Simulator.
 The existing physical-iOS `ScreenCaptureKitSession` remains in ScreenerKit.
 
 Start a Screener trace, then use `ScreenCaptureKitWindowSource` with an explicit

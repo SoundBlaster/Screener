@@ -17,6 +17,8 @@ for platform, path, expected, excluded in [
     symbols = path / "data/documentation/screenerkit"
     assert (symbols / f"{expected}.json").is_file(), f"Missing {platform} adapter"
     assert not (symbols / f"{excluded}.json").exists(), f"Wrong {platform} symbol graph"
+    server = path / "data/documentation/screenermcp/screenermcpserver.json"
+    assert server.is_file() == (platform == "macOS"), f"Wrong {platform} MCP server availability"
     tutorials = list((path / "data/tutorials").rglob("firsttrace.json"))
     assert len(tutorials) == 1, f"Expected one {platform} tutorial"
     subprocess.run([sys.executable, str(root / ".github/scripts/validate_tutorial_output.py"),

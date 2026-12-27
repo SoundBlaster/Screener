@@ -27,7 +27,6 @@ public protocol WindowCaptureProvider: Sendable {
 }
 
 #if os(macOS)
-@available(macOS 14, *)
 public struct SystemWindowCaptureProvider: WindowCaptureProvider {
     public init() {}
 

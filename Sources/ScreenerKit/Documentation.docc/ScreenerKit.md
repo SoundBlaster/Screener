@@ -8,7 +8,7 @@ A menu can disappear before an agent takes a screenshot. Screener records sample
 keyframes and semantic markers into a local `.vtrace` bundle. The separate
 `screener-mcp` executable lets your agent inspect that bundle after a reproduction.
 
-Use this SDK in Debug builds of an iOS 16+ or macOS 13+ app, with Swift 6.1 or later.
+Use this SDK in Debug builds of an iOS 16+ or macOS 15+ app, with Swift 6.2.3 or later.
 It records keyframes, not video: sampling can miss transitions, and hierarchy
 rendering does not guarantee compositor-exact glass or intermediate animation states.
 

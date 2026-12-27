@@ -1,3 +1,4 @@
+#if canImport(MCP)
 import Foundation
 import MCP
 
@@ -7,27 +8,24 @@ public enum ScreenerMCPServer {
     /// The caller connects the returned server to its chosen transport.
     public static func make(catalog: TraceCatalog = TraceCatalog(), recording: WindowRecordingController? = nil) async -> Server {
         let server = Server(
-            name: "screener-mcp",
-            version: "0.2.0",
-            title: "Screener",
+            info: .init(name: "screener-mcp", version: "0.2.0", title: "Screener"),
             instructions: recording == nil
                 ? "Read-only access to local Screener visual-debugging traces. Start with screener.sessions, then request a timeline and one frame."
                 : "Inspect traces or explicitly record checkpoints from one selected application window. Recording never starts automatically.",
             capabilities: .init(tools: .init())
         )
 
-        await server.withMethodHandler(ListTools.self) { _ in
+        await server.setHandler(for: ListTools.self) { _, _ in
             let readTools: [Tool] = [
                 Tool(
                     name: "screener.sessions",
-                    title: "List Screener sessions",
                     description: "List locally recorded Screener sessions without exposing filesystem paths.",
                     inputSchema: .object(["type": .string("object"), "properties": .object([:])]),
+                    title: "List Screener sessions",
                     annotations: .init(readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false)
                 ),
                 Tool(
                     name: "screener.timeline",
-                    title: "Read session timeline",
                     description: "Read chronological events and frame metadata for one session. Use nextOffset to page through long sessions. Limit is clamped to 1...2000.",
                     inputSchema: .object([
                         "type": .string("object"),
@@ -38,11 +36,11 @@ public enum ScreenerMCPServer {
                         ]),
                         "required": .array([.string("sessionID")]),
                     ]),
+                    title: "Read session timeline",
                     annotations: .init(readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false)
                 ),
                 Tool(
                     name: "screener.frame",
-                    title: "Read one frame",
                     description: "Return one recorded thumbnail or keyframe image by session and timeline record UUID.",
                     inputSchema: .object([
                         "type": .string("object"),
@@ -52,11 +50,11 @@ public enum ScreenerMCPServer {
                         ]),
                         "required": .array([.string("sessionID"), .string("recordID")]),
                     ]),
+                    title: "Read one frame",
                     annotations: .init(readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false)
                 ),
                 Tool(
                     name: "screener.contact_sheet",
-                    title: "Build a contact sheet",
                     description: "Return a chronological grid of up to 24 downsampled frames. Cell numbers map to the structured cells array; pages use frame offsets.",
                     inputSchema: .object([
                         "type": .string("object"),
@@ -68,13 +66,14 @@ public enum ScreenerMCPServer {
                         ]),
                         "required": .array([.string("sessionID")]),
                     ]),
+                    title: "Build a contact sheet",
                     annotations: .init(readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false)
                 ),
             ]
             return ListTools.Result(tools: readTools + (recording == nil ? [] : recordingTools()))
         }
 
-        await server.withMethodHandler(CallTool.self) { params in
+        await server.setHandler(for: CallTool.self) { params, _ in
             do {
                 let args = params.arguments ?? [:]
                 switch params.name {
@@ -82,7 +81,7 @@ public enum ScreenerMCPServer {
                     guard let recording else { return errorResult("Window recording is not enabled") }
                     guard let appBundleID = args["appBundleID"]?.stringValue else { return errorResult("appBundleID is required") }
                     let result = WindowListOutput(windows: try await recording.windows(appBundleID: appBundleID))
-                    return try CallTool.Result(content: [text(json(result))], structuredContent: MCP.Value(result))
+                    return try CallTool.Result(content: [text(json(result))], structuredContent: MCP.Value(encoding: result))
                 case "screener.window_start":
                     guard let recording else { return errorResult("Window recording is not enabled") }
                     guard let appBundleID = args["appBundleID"]?.stringValue,
@@ -90,22 +89,22 @@ public enum ScreenerMCPServer {
                           let processValue = args["processID"]?.intValue, let processID = Int32(exactly: processValue),
                           let name = args["name"]?.stringValue else { return errorResult("appBundleID, windowID, processID and name are required") }
                     let result = try await recording.start(appBundleID: appBundleID, windowID: windowID, processID: processID, name: name)
-                    return try CallTool.Result(content: [text(json(result))], structuredContent: MCP.Value(result))
+                    return try CallTool.Result(content: [text(json(result))], structuredContent: MCP.Value(encoding: result))
                 case "screener.window_capture":
                     guard let recording else { return errorResult("Window recording is not enabled") }
                     guard let rawID = args["sessionID"]?.stringValue, let sessionID = UUID(uuidString: rawID),
                           let reason = args["reason"]?.stringValue else { return errorResult("sessionID and reason are required") }
                     let result = try await recording.capture(sessionID: sessionID, reason: reason)
-                    return try CallTool.Result(content: [text(json(result))], structuredContent: MCP.Value(result))
+                    return try CallTool.Result(content: [text(json(result))], structuredContent: MCP.Value(encoding: result))
                 case "screener.window_stop":
                     guard let recording else { return errorResult("Window recording is not enabled") }
                     guard let rawID = args["sessionID"]?.stringValue, let sessionID = UUID(uuidString: rawID) else { return errorResult("sessionID must be a UUID") }
                     let result = try await recording.stop(sessionID: sessionID)
-                    return try CallTool.Result(content: [text(json(result))], structuredContent: MCP.Value(result))
+                    return try CallTool.Result(content: [text(json(result))], structuredContent: MCP.Value(encoding: result))
                 case "screener.sessions":
                     let sessions = catalog.sessions()
                     let output = SessionsOutput(sessions: sessions)
-                    return try CallTool.Result(content: [text(json(output))], structuredContent: MCP.Value(output))
+                    return try CallTool.Result(content: [text(json(output))], structuredContent: MCP.Value(encoding: output))
                 case "screener.timeline":
                     guard let rawID = args["sessionID"]?.stringValue, let sessionID = UUID(uuidString: rawID) else {
                         return errorResult("sessionID must be a UUID")
@@ -113,7 +112,7 @@ public enum ScreenerMCPServer {
                     let offset = args["offset"]?.intValue ?? 0
                     let limit = args["limit"]?.intValue ?? 500
                     let page = try catalog.timelinePage(sessionID: sessionID, offset: offset, limit: limit)
-                    return try CallTool.Result(content: [text(json(page))], structuredContent: MCP.Value(page))
+                    return try CallTool.Result(content: [text(json(page))], structuredContent: MCP.Value(encoding: page))
                 case "screener.frame":
                     guard let rawSessionID = args["sessionID"]?.stringValue,
                           let sessionID = UUID(uuidString: rawSessionID),
@@ -132,8 +131,8 @@ public enum ScreenerMCPServer {
                         mimeType: frame.mimeType
                     )
                     return try CallTool.Result(
-                        content: [text(json(metadata)), .image(data: frame.data.base64EncodedString(), mimeType: frame.mimeType, annotations: nil, _meta: nil)],
-                        structuredContent: MCP.Value(metadata)
+                        content: [text(json(metadata)), .image(frame.data, mimeType: frame.mimeType)],
+                        structuredContent: MCP.Value(encoding: metadata)
                     )
                 case "screener.contact_sheet":
                     guard let rawSessionID = args["sessionID"]?.stringValue,
@@ -149,9 +148,9 @@ public enum ScreenerMCPServer {
                     return try CallTool.Result(
                         content: [
                             text(json(result.page)),
-                            .image(data: result.imageData.base64EncodedString(), mimeType: "image/png", annotations: nil, _meta: nil),
+                            .image(result.imageData, mimeType: "image/png"),
                         ],
-                        structuredContent: MCP.Value(result.page)
+                        structuredContent: MCP.Value(encoding: result.page)
                     )
                 default:
                     return errorResult("Unknown tool: \(params.name)")
@@ -169,20 +168,20 @@ public enum ScreenerMCPServer {
         let sessionID: MCP.Value = .object(["type": .string("string"), "format": .string("uuid")])
         let annotation = Tool.Annotations(readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false)
         return [
-            Tool(name: "screener.windows", title: "Find application windows", description: "List on-screen windows for one exact bundle identifier; requires existing screen-capture access.", inputSchema: .object([
+            Tool(name: "screener.windows", description: "List on-screen windows for one exact bundle identifier; requires existing screen-capture access.", inputSchema: .object([
                 "type": .string("object"), "properties": .object(["appBundleID": string]), "required": .array([.string("appBundleID")]),
-            ]), annotations: .init(readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false)),
-            Tool(name: "screener.window_start", title: "Start window trace", description: "Start one explicit window trace without taking a frame or starting a timer.", inputSchema: .object([
+            ]), title: "Find application windows", annotations: .init(readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false)),
+            Tool(name: "screener.window_start", description: "Start one explicit window trace without taking a frame or starting a timer.", inputSchema: .object([
                 "type": .string("object"), "properties": .object(["appBundleID": string, "windowID": positiveInteger, "processID": positiveInteger, "name": string]),
                 "required": .array([.string("appBundleID"), .string("windowID"), .string("processID"), .string("name")]),
-            ]), annotations: annotation),
-            Tool(name: "screener.window_capture", title: "Capture window checkpoint", description: "Capture one named checkpoint for the active window trace.", inputSchema: .object([
+            ]), title: "Start window trace", annotations: annotation),
+            Tool(name: "screener.window_capture", description: "Capture one named checkpoint for the active window trace.", inputSchema: .object([
                 "type": .string("object"), "properties": .object(["sessionID": sessionID, "reason": string]),
                 "required": .array([.string("sessionID"), .string("reason")]),
-            ]), annotations: annotation),
-            Tool(name: "screener.window_stop", title: "Stop window trace", description: "Finish the active window trace.", inputSchema: .object([
+            ]), title: "Capture window checkpoint", annotations: annotation),
+            Tool(name: "screener.window_stop", description: "Finish the active window trace.", inputSchema: .object([
                 "type": .string("object"), "properties": .object(["sessionID": sessionID]), "required": .array([.string("sessionID")]),
-            ]), annotations: annotation),
+            ]), title: "Stop window trace", annotations: annotation),
         ]
     }
 
@@ -191,7 +190,7 @@ public enum ScreenerMCPServer {
     }
 
     private static func text(_ value: String) -> Tool.Content {
-        .text(text: value, annotations: nil, _meta: nil)
+        .text(value)
     }
 
     private static func errorResult(_ value: String) -> CallTool.Result {
@@ -219,3 +218,4 @@ public enum ScreenerMCPServer {
         let sessions: [TraceSession]
     }
 }
+#endif

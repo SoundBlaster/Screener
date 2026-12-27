@@ -4,9 +4,11 @@ Expose local visual traces to an agent through read-only MCP tools.
 
 ## Overview
 
-Most users should run the `screener-mcp` executable. This module provides the
-catalog and server implementation for embedding the reader in another Swift tool.
-It reads trace files on the host Mac; it does not record UI or control an app.
+The host Mac runs `screener-mcp` with `ScreenerMCPServer` and the standard
+stdio transport from MCP Swift SDK 1.x. `CodexCompatibleStdioTransport` is
+a deprecated name for that transport.
+On iOS 16 and later the catalog reads traces without loading the server transport.
+Use `ScreenerKit` to capture frames in the app.
 
 ## Tools
 
@@ -53,8 +55,6 @@ Image errors must be investigated; an empty contact sheet is not capture success
 - ``TraceContactSheetResult``
 - ``TraceCatalogError``
 
-### Server and transport
+### Initialize compatibility
 
-- ``ScreenerMCPServer``
-- ``CodexCompatibleStdioTransport``
 - ``MCPInitializeCompatibility``
